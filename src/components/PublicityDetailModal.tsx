@@ -325,7 +325,7 @@ export const PublicityDetailModal: React.FC<PublicityDetailModalProps> = ({
                   votedOrAcked
                     ? 'bg-emerald-600 text-white'
                     : promptConfirm
-                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/25 ring-2 ring-emerald-300'
+                    ? 'bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-50 ring-2 ring-emerald-200'
                     : 'bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50'
                 }`}
               >
@@ -343,7 +343,7 @@ export const PublicityDetailModal: React.FC<PublicityDetailModalProps> = ({
                   votedOrAcked
                     ? 'bg-rose-600 text-white'
                     : promptConfirm
-                    ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/25 ring-2 ring-rose-300'
+                    ? 'bg-white border border-rose-300 text-rose-700 hover:bg-rose-50 ring-2 ring-rose-200'
                     : 'bg-white border border-rose-200 text-rose-700 hover:bg-rose-50'
                 }`}
               >
