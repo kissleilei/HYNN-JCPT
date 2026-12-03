@@ -1,4 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
+
+// Demo content-admin support: merge locally edited records over the base list.
+// Records carrying a `demo-` id prefix are locally created; existing ids are replaced.
+function mergeDemoRecords<T extends { id: string }>(base: T[], key: string): T[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return base;
+    const local = JSON.parse(raw) as T[];
+    if (!Array.isArray(local) || local.length === 0) return base;
+    const map = new Map<string, T>();
+    base.forEach((r) => map.set(r.id, r));
+    local.forEach((r) => map.set(r.id, r));
+    return Array.from(map.values());
+  } catch {
+    return base;
+  }
+}
+
 import {
   User,
   onAuthStateChanged,
@@ -180,6 +198,17 @@ export function usePhase2Platform() {
     return () => unsub();
   }, []);
 
+  // Demo content admin: listen for local edits and reflect them on public pages.
+  useEffect(() => {
+    const applyDemo = () => {
+      setPublicityRecords((prev) => mergeDemoRecords(prev, 'hynn_demo_publicity_records'));
+      setPolicyDocs((prev) => mergeDemoRecords(prev, 'hynn_demo_policy_docs'));
+    };
+    applyDemo();
+    window.addEventListener('hynn-demo-content-changed', applyDemo);
+    return () => window.removeEventListener('hynn-demo-content-changed', applyDemo);
+  }, []);
+
   // Publicly accessible listeners: published publicity board + published policy docs
   useEffect(() => {
     const pubQuery = query(
@@ -234,6 +263,8 @@ export function usePhase2Platform() {
           setPublicityRecords(SEED_PUBLICITY_RECORDS);
           setPublicityFromDb(false);
         }
+        // Demo content admin: overlay locally edited records onto what is displayed.
+        setPublicityRecords((prev) => mergeDemoRecords(prev, 'hynn_demo_publicity_records'));
       },
       (err) => {
         console.warn('Publicity listener fallback to seed data:', err);
@@ -269,6 +300,8 @@ export function usePhase2Platform() {
           setPolicyDocs(SEED_POLICY_DOCS);
           setPolicyFromDb(false);
         }
+        // Demo content admin: overlay locally edited policy docs.
+        setPolicyDocs((prev) => mergeDemoRecords(prev, 'hynn_demo_policy_docs'));
       },
       (err) => {
         console.warn('Policy docs listener fallback to seed data:', err);
