@@ -37,6 +37,7 @@ export function App() {
     isAdmin,
     publicityRecords,
     publicityFromDb,
+    policyDocs,
     dingtalkMembers,
     directoryFromDb,
     oaSubmissions,
