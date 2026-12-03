@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
 
 export interface SelectOption {
@@ -165,7 +166,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         />
       </button>
 
-      {open && (
+      {open &&
+        createPortal(
         <div
           ref={menuRef}
           role="listbox"
@@ -249,7 +251,10 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
             )}
           </div>
         </div>
-      )}
+          ,
+          document.body
+        )
+      }
     </div>
   );
 };
