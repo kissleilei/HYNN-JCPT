@@ -4,6 +4,7 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronRight,
+  Database,
   FilePlus2,
   LogIn,
   LogOut,
@@ -12,6 +13,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { AdminOaConsole } from './components/AdminOaConsole';
+import { ContentAdmin } from './components/ContentAdmin';
 import { MonthlyPublicityBoard } from './components/MonthlyPublicityBoard';
 import { OaSubmissionPortal } from './components/OaSubmissionPortal';
 import { PolicyLearningCenter } from './components/PolicyLearningCenter';
@@ -56,6 +58,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<Phase2Section>(getInitialTab);
   const [prefilledRubric, setPrefilledRubric] = useState<PolicyRubricItem | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [contentAdminOpen, setContentAdminOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const notify = useCallback((message: string) => {
@@ -287,6 +290,17 @@ export function App() {
 
               <button
                 type="button"
+                onClick={() => setContentAdminOpen(true)}
+                title="内容管理后台（演示）"
+                aria-label="内容管理后台（演示）"
+                className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-[#2F6FE4]/40 hover:text-[#1E62D0] hover:bg-[#EEF5FF]/60 rounded-xl inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              >
+                <Database className="w-3.5 h-3.5 text-[#1E62D0]" />
+                <span className="hidden sm:inline">内容后台</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setShareModalOpen(true)}
                 className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-[#2F6FE4]/40 hover:text-[#1E62D0] hover:bg-[#EEF5FF]/60 rounded-xl inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               >
@@ -413,6 +427,15 @@ export function App() {
           </div>
         </footer>
       </div>
+
+      {/* Content Admin (Demo) */}
+      {contentAdminOpen && (
+        <ContentAdmin
+          publicityRecords={publicityRecords}
+          policyDocs={policyDocs}
+          onClose={() => setContentAdminOpen(false)}
+        />
+      )}
 
       {/* Share & Publish Modal */}
       <SharePublishModal
