@@ -13,7 +13,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { AdminOaConsole } from './components/AdminOaConsole';
-import { ContentAdmin } from './components/ContentAdmin';
+import { AdminConsole } from './components/AdminConsole';
 import { MonthlyPublicityBoard } from './components/MonthlyPublicityBoard';
 import { OaSubmissionPortal } from './components/OaSubmissionPortal';
 import { PolicyLearningCenter } from './components/PolicyLearningCenter';
@@ -51,6 +51,10 @@ export function App() {
     toggleAck,
     submitMultiOaApplications,
     advanceOaSubmission,
+    savePublicityRecord,
+    deletePublicityRecord,
+    savePolicyDoc,
+    deletePolicyDoc,
     seedDatabaseDefaults,
     syncDingTalkDirectory,
     addDingTalkMember,
@@ -292,12 +296,12 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setContentAdminOpen(true)}
-                title="内容管理后台（演示）"
-                aria-label="内容管理后台（演示）"
+                title="管理后台"
+                aria-label="管理后台"
                 className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-[#2F6FE4]/40 hover:text-[#1E62D0] hover:bg-[#EEF5FF]/60 rounded-xl inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               >
                 <Database className="w-3.5 h-3.5 text-[#1E62D0]" />
-                <span className="hidden sm:inline">内容后台</span>
+                <span className="hidden sm:inline">管理后台</span>
               </button>
 
               <button
@@ -429,12 +433,24 @@ export function App() {
         </footer>
       </div>
 
-      {/* Content Admin (Demo) */}
+      {/* Professional Admin Console */}
       {contentAdminOpen && (
-        <ContentAdmin
+        <AdminConsole
+          user={user}
+          isAdmin={isAdmin}
           publicityRecords={publicityRecords}
           policyDocs={policyDocs}
+          oaSubmissions={oaSubmissions}
+          dingtalkMembers={dingtalkMembers}
+          publicityFromDb={publicityFromDb}
+          directoryFromDb={directoryFromDb}
+          busyAction={busyAction}
+          onSignIn={signInWithGoogle}
           onClose={() => setContentAdminOpen(false)}
+          onSavePublicity={savePublicityRecord}
+          onDeletePublicity={deletePublicityRecord}
+          onSavePolicy={savePolicyDoc}
+          onDeletePolicy={deletePolicyDoc}
         />
       )}
 
