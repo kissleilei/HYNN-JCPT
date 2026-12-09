@@ -63,6 +63,9 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
   onSavePublicity, onDeletePublicity, onSavePolicy, onDeletePolicy,
 }) => {
   const [module, setModule] = useState<Module>('dashboard');
+  const [pinUnlocked, setPinUnlocked] = useState<boolean>(() => sessionStorage.getItem('hynn_admin_pin_ok') === '1');
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const [editingPub, setEditingPub] = useState<PublicityRecord | null>(null);
   const [editingPol, setEditingPol] = useState<PolicyDoc | null>(null);
@@ -83,8 +86,18 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     people: dingtalkMembers.length,
   }), [publicityRecords, policyDocs, oaSubmissions, dingtalkMembers]);
 
-  // 登录门
-  if (!isAdmin) {
+  // PIN 门（轻量入口）：口令只挡界面，写入权限仍由 Firestore 规则 + isAdmin 控制
+  const submitPin = () => {
+    if (pinInput.trim() === 'hynn2026') {
+      sessionStorage.setItem('hynn_admin_pin_ok', '1');
+      setPinUnlocked(true);
+      setPinError('');
+    } else {
+      setPinError('口令不正确，请重试');
+      setPinInput('');
+    }
+  };
+  if (!pinUnlocked) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
         <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-8 space-y-5">
@@ -96,19 +109,24 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           </div>
           <div className="space-y-1.5">
             <h1 className="text-lg font-semibold text-slate-900">管理后台</h1>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              本后台仅限授权管理员访问。请使用管理员 Google 账号登录后操作。
-            </p>
+            <p className="text-xs text-slate-500 leading-relaxed">请输入管理口令进入后台。</p>
           </div>
-          {user ? (
-            <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-              当前账号（{user.email}）无管理员权限。
-            </div>
-          ) : null}
-          <button onClick={onSignIn} className="w-full btn-brand px-4 py-2.5 text-sm font-medium rounded-xl inline-flex items-center justify-center gap-2">
-            <LogIn className="w-4 h-4" /> 使用管理员账号登录
+          <div className="space-y-2">
+            <input
+              type="password"
+              value={pinInput}
+              onChange={(e) => { setPinInput(e.target.value); setPinError(''); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') submitPin(); }}
+              placeholder="管理口令"
+              autoFocus
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F6FE4]/30"
+            />
+            {pinError && <div className="text-xs text-rose-600">{pinError}</div>}
+          </div>
+          <button onClick={submitPin} className="w-full btn-brand px-4 py-2.5 text-sm font-medium rounded-xl">
+            进入后台
           </button>
-          <div className="text-[11px] text-slate-400 text-center">数据存于企业云端数据库 · 改动全员可见</div>
+          <div className="text-[11px] text-slate-400 text-center">轻量口令门 · 数据存于企业云端数据库</div>
         </div>
       </div>
     );
@@ -179,6 +197,17 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
 
       {/* 右侧内容 */}
       <div className="flex-1 flex flex-col min-w-0">
+        {!isAdmin && (
+          <div className="shrink-0 bg-amber-50 border-b border-amber-200 px-6 py-2.5 flex items-center justify-between gap-3">
+            <div className="text-[11px] text-amber-800 flex items-center gap-2">
+              <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+              <span>当前为只读预览。要保存改动到云端，需用管理员 Google 账号登录一次。</span>
+            </div>
+            <button onClick={onSignIn} className="shrink-0 text-[11px] font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5">
+              <LogIn className="w-3.5 h-3.5" /> 管理员登录
+            </button>
+          </div>
+        )}
         <header className="h-16 shrink-0 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
           <div>
             <h1 className="text-sm font-semibold text-slate-900">{MODULES.find(m => m.id === module)?.label}</h1>
