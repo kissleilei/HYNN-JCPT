@@ -28,6 +28,7 @@ import {
   doc,
   getDoc,
   increment,
+  deleteDoc,
   onSnapshot,
   query,
   serverTimestamp,
@@ -198,17 +199,6 @@ export function usePhase2Platform() {
     return () => unsub();
   }, []);
 
-  // Demo content admin: listen for local edits and reflect them on public pages.
-  useEffect(() => {
-    const applyDemo = () => {
-      setPublicityRecords((prev) => mergeDemoRecords(prev, 'hynn_demo_publicity_records'));
-      setPolicyDocs((prev) => mergeDemoRecords(prev, 'hynn_demo_policy_docs'));
-    };
-    applyDemo();
-    window.addEventListener('hynn-demo-content-changed', applyDemo);
-    return () => window.removeEventListener('hynn-demo-content-changed', applyDemo);
-  }, []);
-
   // Publicly accessible listeners: published publicity board + published policy docs
   useEffect(() => {
     const pubQuery = query(
@@ -263,8 +253,6 @@ export function usePhase2Platform() {
           setPublicityRecords(SEED_PUBLICITY_RECORDS);
           setPublicityFromDb(false);
         }
-        // Demo content admin: overlay locally edited records onto what is displayed.
-        setPublicityRecords((prev) => mergeDemoRecords(prev, 'hynn_demo_publicity_records'));
       },
       (err) => {
         console.warn('Publicity listener fallback to seed data:', err);
@@ -300,8 +288,6 @@ export function usePhase2Platform() {
           setPolicyDocs(SEED_POLICY_DOCS);
           setPolicyFromDb(false);
         }
-        // Demo content admin: overlay locally edited policy docs.
-        setPolicyDocs((prev) => mergeDemoRecords(prev, 'hynn_demo_policy_docs'));
       },
       (err) => {
         console.warn('Policy docs listener fallback to seed data:', err);
@@ -1071,6 +1057,85 @@ export function usePhase2Platform() {
     [isAdmin, user]
   );
 
+  // Admin console: cloud CRUD for publicity records (admin only, enforced by Firestore rules)
+  const savePublicityRecord = useCallback(
+    async (rec: PublicityRecord, isNew: boolean) => {
+      if (!user || !isAdmin) throw new Error('仅管理员可维护公示记录');
+      const ref = doc(db, 'publicity_records', rec.id);
+      const payload: Record<string, unknown> = {
+        recordNo: rec.recordNo,
+        month: rec.month,
+        category: rec.category,
+        title: rec.title,
+        employeeName: rec.employeeName,
+        departmentName: rec.departmentName,
+        gradeName: rec.gradeName,
+        points: rec.points,
+        summary: rec.summary,
+        isPublished: rec.isPublished,
+        kudosCount: rec.kudosCount,
+        ackCount: rec.ackCount,
+        authorUid: isNew ? user.uid : rec.authorUid,
+        updatedAt: serverTimestamp(),
+      };
+      if (rec.lessonOrHighlight) payload.lessonOrHighlight = rec.lessonOrHighlight;
+      if (rec.dingtalkApproverName) payload.dingtalkApproverName = rec.dingtalkApproverName;
+      if (rec.dingtalkExecutorName) payload.dingtalkExecutorName = rec.dingtalkExecutorName;
+      if (isNew) payload.createdAt = serverTimestamp();
+      if (isNew) {
+        await setDoc(ref, payload);
+      } else {
+        const existing = await getDoc(ref);
+        const base = existing.data() || {};
+        await updateDoc(ref, { ...payload, authorUid: base.authorUid || user.uid, createdAt: base.createdAt || serverTimestamp() });
+      }
+    },
+    [user, isAdmin]
+  );
+
+  const deletePublicityRecord = useCallback(
+    async (id: string) => {
+      if (!user || !isAdmin) throw new Error('仅管理员可删除公示记录');
+      await deleteDoc(doc(db, 'publicity_records', id));
+    },
+    [user, isAdmin]
+  );
+
+  // Admin console: cloud CRUD for policy docs
+  const savePolicyDoc = useCallback(
+    async (d: PolicyDoc, isNew: boolean) => {
+      if (!user || !isAdmin) throw new Error('仅管理员可维护制度文档');
+      const ref = doc(db, 'policy_docs', d.id);
+      const basePayload: Record<string, unknown> = {
+        code: d.code,
+        title: d.title,
+        category: d.category,
+        summary: d.summary,
+        content: d.content,
+        orderIndex: d.orderIndex,
+        isPublished: d.isPublished,
+        updatedByUid: user.uid,
+        updatedAt: serverTimestamp(),
+      };
+      if (isNew) {
+        await setDoc(ref, { ...basePayload, createdAt: serverTimestamp() });
+      } else {
+        const existing = await getDoc(ref);
+        const base = existing.data() || {};
+        await updateDoc(ref, { ...basePayload, createdAt: base.createdAt || serverTimestamp() });
+      }
+    },
+    [user, isAdmin]
+  );
+
+  const deletePolicyDoc = useCallback(
+    async (id: string) => {
+      if (!user || !isAdmin) throw new Error('仅管理员可删除制度文档');
+      await deleteDoc(doc(db, 'policy_docs', id));
+    },
+    [user, isAdmin]
+  );
+
   const seedDatabaseDefaults = useCallback(async () => {
     if (!user || !isAdmin) {
       throw new Error('仅管理员可初始化云端数据台账');
@@ -1254,6 +1319,10 @@ export function usePhase2Platform() {
     submitMultiOaApplications,
     resubmitRejectedOa,
     advanceOaSubmission,
+    savePublicityRecord,
+    deletePublicityRecord,
+    savePolicyDoc,
+    deletePolicyDoc,
     seedDatabaseDefaults,
     syncDingTalkDirectory,
     addDingTalkMember,
